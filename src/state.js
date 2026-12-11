@@ -1,0 +1,1 @@
+export const state = { caseTab: "Overview", techTab: "Technology profile", query: "", stage: "All stages", requirementQuery: "", requirementArea: "All areas", codeStatus: "Assigned code", workType: "Drug / biological", selectedCaseId: "PC-2026-0142" };

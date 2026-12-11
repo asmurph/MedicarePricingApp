@@ -1,0 +1,102 @@
+import { commandCenter } from "./pages/command-center";
+import { workQueue } from "./pages/work-queue";
+import { newCase, mountNewCase } from "./pages/new-case";
+import { pricingCase } from "./pages/pricing-case";
+import { technology } from "./pages/technology-assessment";
+import { calculations } from "./pages/pricing-calculations";
+import { inquiries } from "./pages/inquiries";
+import { releases } from "./pages/release-revisions";
+import { workflow } from "./pages/workflow";
+import { requirementsPage } from "./pages/requirements";
+import { state } from "./state";
+import { notice } from "./ui";
+
+const navigation = [
+  ["command-center", "Command center", "⌂"],
+  ["work-queue", "Work queue", "≡"],
+  ["new-case", "Open new case", "+"],
+  ["pricing-case", "Pricing case", "◇"],
+  ["technology-assessment", "Technology assessment", "◉"],
+  ["pricing-calculations", "Pricing calculations", "∑"],
+  ["inquiries", "Inquiries & revisions", "?"],
+  ["release-revisions", "Release revisions", "↻"],
+  ["workflow", "Workflow & data", "⌘"],
+  ["requirements", "Requirements", "▤"]
+];
+
+let root;
+
+function route() {
+  const name = location.hash.slice(1).split("?")[0];
+  return navigation.some(([id]) => id === name) ? name : "command-center";
+}
+
+const pages = { "command-center": commandCenter, "work-queue": workQueue, "new-case": newCase, "pricing-case": pricingCase, "technology-assessment": technology, "pricing-calculations": calculations, "inquiries": inquiries, "release-revisions": releases, "workflow": workflow, "requirements": requirementsPage };
+
+function render() {
+  const current = route();
+  root.innerHTML = `<div class="shell"><aside class="sidebar"><a class="brand" href="#command-center"><span class="brand-mark">MP</span><span><strong>Medicare Pricing</strong><small>Pricing Workspace</small></span></a><div class="nav-label">WORKSPACE</div><nav aria-label="Main navigation">${navigation.map(([id, label, icon]) => `<a href="#${id}" class="${id === current ? "active" : ""}" ${id === current ? 'aria-current="page"' : ""}><span class="nav-icon" aria-hidden="true">${icon}</span><span>${label}</span></a>`).join("")}</nav><div class="sidebar-profile"><span class="avatar">PA</span><div><strong>Pricing Advisor</strong><small>Preview workspace</small></div><span class="profile-more">···</span></div></aside><div class="main"><header class="topbar"><span><i></i> Pricing workflow review</span><span>Medicare Pricing Workspace <b> / </b> ${navigation.find(([id]) => id === current)[1]}</span></header><main id="main-content"><div class="page">${current === "new-case" ? "" : notice}${pages[current]()}</div></main></div></div>`;
+  if (current === "new-case") mountNewCase(root);
+}
+
+function updateSearch(input, key) {
+  const position = input.selectionStart;
+  state[key] = input.value;
+  render();
+  const replacement = root.querySelector(`#${input.id}`);
+  replacement.focus();
+  if (position !== null) replacement.setSelectionRange(position, position);
+}
+
+function renderPreservingFields() {
+  const values = new Map();
+  root.querySelectorAll(".field").forEach((label) => {
+    const control = label.querySelector("input, select, textarea");
+    const name = label.querySelector("span");
+    if (control && name) values.set(name.textContent, control.value);
+  });
+  render();
+  root.querySelectorAll(".field").forEach((label) => {
+    const control = label.querySelector("input, select, textarea");
+    const name = label.querySelector("span");
+    if (!control || !name || !values.has(name.textContent)) return;
+    const value = values.get(name.textContent);
+    if (control.tagName !== "SELECT" || Array.from(control.options).some((option) => option.value === value)) control.value = value;
+  });
+}
+
+export function startApp(element) {
+  root = element;
+  root.addEventListener("click", (event) => {
+    const target = event.target.closest("button");
+    if (!target) return;
+    if (target.dataset.route) {
+      if (target.dataset.caseId) {
+        state.selectedCaseId = target.dataset.caseId;
+        state.caseTab = "Overview";
+      }
+      if (route() === target.dataset.route) render();
+      else location.hash = target.dataset.route;
+    } else if (target.dataset.caseTab) {
+      state.caseTab = target.dataset.caseTab;
+      render();
+    } else if (target.dataset.techTab) {
+      state.techTab = target.dataset.techTab;
+      render();
+    }
+  });
+  root.addEventListener("change", (event) => {
+    if (event.target.id === "stage-filter") state.stage = event.target.value;
+    else if (event.target.id === "requirement-filter") state.requirementArea = event.target.value;
+    else if (event.target.id === "work-type") state.workType = event.target.value;
+    else if (event.target.id === "code-status") state.codeStatus = event.target.value;
+    else return;
+    renderPreservingFields();
+  });
+  root.addEventListener("input", (event) => {
+    if (event.target.id === "case-search") updateSearch(event.target, "query");
+    if (event.target.id === "requirement-search") updateSearch(event.target, "requirementQuery");
+  });
+  window.addEventListener("hashchange", render);
+  render();
+}

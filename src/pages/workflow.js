@@ -1,0 +1,9 @@
+import { button, heading, panel, table } from "../ui";
+
+export function workflow() {
+  const stages = [["01", "Intake", "Classify requests and capture case details."], ["02", "Assessment", "Review the technology, evidence, and comparators."], ["03", "Pricing", "Evaluate the methodology and calculate allowances."], ["04", "Review", "Document the determination and approvals."], ["05", "Implementation", "Coordinate actions and validate the outcome."]];
+  return `${heading("OPERATING MODEL", "Workflow & supporting records", "Understand how pricing work and its supporting information fit together.")}
+    ${panel("Pricing workflow", "Five stages from intake through implementation", `<div class="workflow-steps">${stages.map(([number, name, text]) => `<div><span>${number}</span><h3>${name}</h3><p>${text}</p></div>`).join("")}</div>`)}
+    <div class="two-col">${panel("Workflow principles", "A consistent approach to pricing work", `<ul class="check-list"><li>Capture the reason for each request</li><li>Keep evidence and decisions connected</li><li>Track accountability and next steps</li><li>Preserve the history of changes</li></ul>`)}${panel("Supporting records", "Information connected to the case", `<p class="muted">Cases bring together codes, assessments, calculations, documents, approvals, and implementation records.</p>${button("View pricing case →", "pricing-case", "link-button")}`)}</div>
+    ${panel("Record relationships", "How information supports the workflow", table(["Record", "Purpose", "Related stage"], [["Pricing case", "Coordinates the request and assigned work", "All stages"], ["Technology assessment", "Captures evidence and comparators", "Assessment"], ["Pricing calculation", "Documents inputs and methodology", "Pricing"], ["Outcome & implementation", "Tracks the decision and follow-through", "Implementation"]]))}`;
+}
