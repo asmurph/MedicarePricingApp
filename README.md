@@ -1,44 +1,44 @@
 # Medicare Pricing Workspace
 
 A frontend for the Medicare pricing workflow, built with JavaScript and webpack.
-The new-case form calls the existing authenticated cases API. The other screens
-still use illustrative data and are not connected to the API.
+The new-case form and work queue call the cases API. Other screens may still
+show illustrative data.
 
 ## Run locally
 
-Install dependencies with `npm install`. Set these public SPA settings in the
-PowerShell session before running `npm start`:
+Install dependencies with `npm install`. For the local development API, start
+the app with `npm start`. The new-case form uses the local API's development
+token endpoint when Entra settings are not configured.
+
+For Entra authentication, set these public SPA settings in the PowerShell
+session before running `npm start`:
 
 ```powershell
 $env:PRICING_CLIENT_ID = "<SPA application client ID>"
 $env:PRICING_TENANT_ID = "<Entra tenant ID>"
 $env:PRICING_API_SCOPE = "api://<API client ID>/access_as_user"
-$env:PRICING_API_BASE_URL = "http://localhost:5000"
+$env:PRICING_API_BASE_URL = "https://localhost:7205"
 npm start
 ```
 
-Open http://localhost:3000. Accessing cases requires an existing signed-in
+Open http://localhost:3000. Entra authentication requires an existing signed-in
 session; the application does not currently provide a sign-in control. The API
 must be running, configured for SQL Server and Entra authentication, and allow
 `http://localhost:3000` as a CORS origin. Register that same URL as an SPA
 redirect URI and grant the SPA access to the API's delegated scope. Do not put
 client secrets or database credentials in frontend settings. These settings are
 embedded in the bundle, so restart the dev server or rebuild after changing them.
-For non-local APIs use HTTPS.
+For non-local APIs use HTTPS. The local API's HTTPS certificate must also be
+trusted by the browser; for an ASP.NET Core development certificate, run
+`dotnet dev-certs https --trust` and follow the trust prompt.
 
-The form uses `POST /api/cases/drafts` for a new draft, `PUT /api/cases/{id}`
-to update it, and `POST /api/cases/{id}/submit` to submit it. Submitting without
-a prior draft uses `POST /api/cases`. After saving, the URL contains the draft
-ID; keep it to reopen the draft. The illustrative work queue does not yet list
-saved cases. Select up to 25 attachments (25 MB each); they are uploaded when
-you save or submit. Removing an existing attachment takes effect on the next
-successful save. Work-portion editing is not available in this form; existing
-work portions are retained when reopening a draft.
-
-Database fields not supported by the current API are shown disabled and are not
-saved. The API also requires intake fields that are not in the supplied table
-definition; the API's data model must be reconciled with the database before the
-two can fully match.
+The form uses `POST /api/cases/drafts` for a new draft and
+`GET`/`PUT /api/cases/{id}/draft` to reopen and update it. After saving, the URL
+contains the draft ID. Up to 25 attachments (25 MB each) can be uploaded, and
+removal of an existing attachment takes effect on the next save. If an
+attachment operation has an unknown outcome, reload the draft before retrying.
+The API project requires its intake-column migration before these endpoints can
+be used. Case submission is separate from draft saving.
 
 Use `npm run build` to generate the production bundle in `dist`. Built-in
 `fetch` handles HTTP calls; Axios is not required.

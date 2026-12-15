@@ -11,8 +11,8 @@ button, input, select, textarea { font: inherit; }
 button, a, select { cursor: pointer; }
 button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid #79b9f5; outline-offset: 2px; }
 .shell { display: flex; min-height: 100vh; }
-.sidebar { width: 244px; flex: 0 0 244px; background: #132d53; color: #c4d2e3; display: flex; flex-direction: column; min-height: 100vh; }
-.brand { display: flex; align-items: center; gap: 11px; padding: 27px 22px 30px; text-decoration: none; color: #fff; }
+.sidebar { width: 160px; flex: 0 0 160px; background: #132d53; color: #c4d2e3; display: flex; flex-direction: column; min-height: 100vh; }
+.brand { display: flex; align-items: center; gap: 9px; padding: 20px 11px 22px; text-decoration: none; color: #fff; }
 .brand-mark { width: 37px; height: 37px; display: grid; place-items: center; border-radius: 10px; background: linear-gradient(135deg, #39aaf4, #1a69bf); font-weight: 700; font-size: 13px; }
 .brand strong, .brand small, .sidebar-profile strong, .sidebar-profile small { display: block; }
 .brand strong { font-size: 14px; letter-spacing: -.2px; }
@@ -39,6 +39,11 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 h1, h2, h3, p { margin: 0; }
 h1 { color: #1b2a3a; font-size: 27px; font-weight: 600; letter-spacing: -.7px; }
 .page-heading p { color: #748397; margin-top: 8px; font-size: 13px; }
+.new-case-heading { align-items: center; margin-bottom: 18px; }
+.new-case-heading .eyebrow { margin: 6px 0 3px; color: #7187a0; font-size: 9px; }
+.new-case-heading h1 { font-size: 20px; }
+.back-link { display: inline-flex; align-items: center; gap: 6px; color: #397eb8; text-decoration: none; font-size: 10px; }
+.back-link span { font-size: 16px; }
 .button { border: 1px solid #d5dfe9; color: #445a70; background: #fff; border-radius: 5px; padding: 9px 13px; font-weight: 600; font-size: 12px; white-space: nowrap; }
 .button:hover { background: #f4f8fc; }
 .button.primary { color: white; background: #287cc3; border-color: #287cc3; box-shadow: 0 2px 4px #1f5f9a22; }
@@ -160,6 +165,58 @@ textarea { resize: vertical; }
 .workflow-steps h3 { margin: 12px 0 8px; font-size: 13px; }
 .workflow-steps p { color: #8a9aab; font-size: 11px; line-height: 1.5; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.new-case-heading { margin-bottom: 14px; }
+#main-content .page { max-width: 1540px; padding: 28px 28px 50px; }
+.content-grid { grid-template-columns: minmax(0, 2.1fr) 220px; gap: 14px; }
+.stack { gap: 14px; }
+.panel { padding: 18px 15px 16px; border-radius: 7px; }
+.panel-heading { margin-bottom: 13px; }
+.panel-heading h2 { font-size: 12px; }
+.required-panel .panel-heading { border-bottom: 1px solid #edf1f5; padding-bottom: 8px; }
+.required-panel .panel-heading > div { display: flex; align-items: baseline; justify-content: space-between; width: 100%; }
+.required-panel .panel-heading p { color: #287bc2; background: #edf5fc; border-radius: 12px; padding: 3px 8px; margin: 0; }
+.fields-three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 16px; }
+.field { gap: 5px; font-size: 10px; }
+input, select, textarea { height: 34px; padding: 7px 9px; font-size: 11px; }
+textarea { height: auto; }
+.code-mode { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+.code-choice { min-height: 48px; display: flex; align-items: center; gap: 8px; border: 1px solid #dfe6ee; border-radius: 5px; padding: 8px 11px; color: #52677b; }
+.code-choice:has(input:checked) { border-color: #67a8db; background: #f6fbff; box-shadow: inset 0 0 0 1px #67a8db22; }
+.code-choice input { width: 13px; height: 13px; margin: 0; flex: 0 0 13px; }
+.code-choice strong, .code-choice small { display: block; }
+.code-choice strong { font-size: 11px; }
+.code-choice small { margin-top: 2px; color: #8a9aab; font-size: 9px; }
+.routing-questions { margin-bottom: 10px; }
+.routing-assessments { display: flex; align-items: center; gap: 16px; min-height: 40px; margin: 10px 0 0; border-radius: 5px; background: #f8fafc; padding: 9px 12px; color: #52677b; font-size: 10px; }
+.routing-assessments strong { color: #33495d; }
+.work-portions { margin: 12px 0 10px; border: 1px solid #edf1f5; border-radius: 5px; overflow: hidden; }
+.work-portions-head, .work-row { display: grid; grid-template-columns: 30px minmax(180px, 1.7fr) 100px 150px 120px minmax(150px, 1.2fr); align-items: center; column-gap: 8px; }
+.work-portions-head { min-height: 30px; background: #fbfcfd; color: #8a9aab; font-size: 8px; letter-spacing: .4px; }
+.work-portions-head span { padding: 0 8px; }
+.work-row { min-height: 43px; border-top: 1px solid #edf1f5; color: #52677b; font-size: 10px; }
+.work-row > span, .work-row > strong { padding: 0 8px; }
+.work-row strong { font-weight: 500; }
+.work-row select, .work-row input { height: 28px; margin: 7px 0; padding: 5px 7px; font-size: 10px; }
+.applicable { width: fit-content; border-radius: 12px; padding: 4px 7px; font-size: 8px; color: #6d7e8d; background: #f1f4f6; }
+.applicable.required { color: #2f7a52; background: #def4e8; }
+.dependency { color: #a0acb8; font-size: 9px; }
+.supporting-fields { margin-top: 12px; }
+.drop-zone { min-height: 54px; display: flex; align-items: center; justify-content: center; border: 1px dashed #bfcfdd; border-radius: 5px; color: #8a9aab; font-size: 10px; }
+.drop-zone input { display: none; }
+.browse-link { color: #2676b5; cursor: pointer; margin-left: 4px; }
+.intake-readiness-panel .panel-heading { margin-bottom: 10px; }
+.intake-checklist { margin-top: 10px; }
+.intake-checklist li { min-height: 23px; font-size: 9px; }
+.audit-fields .detail-line { min-height: 30px; align-items: center; padding: 6px 0; font-size: 9px; }
+.next-steps { font-size: 9px; }
+.sidebar nav { padding: 0 6px; }
+.sidebar nav a { min-height: 39px; gap: 8px; padding: 0 8px; font-size: 11px; }
+.nav-icon { width: 15px; font-size: 15px; }
+.brand strong { font-size: 11px; }
+.brand small { font-size: 9px; }
+.brand-mark { width: 34px; height: 34px; flex: 0 0 34px; }
+.sidebar-profile { padding: 14px 10px; font-size: 10px; }
+.sidebar-profile small { font-size: 9px; }
 @media (max-width: 1050px) {
   .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dashboard-grid, .content-grid { grid-template-columns: 1fr; }

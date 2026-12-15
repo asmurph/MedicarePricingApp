@@ -42,3 +42,20 @@ export async function getAccessToken() {
     return (await client.acquireTokenPopup(request)).accessToken;
   }
 }
+
+export async function getCaseAccessToken() {
+  const { clientId, tenantId, apiScope, apiBaseUrl } = PRICING_CONFIG;
+  const base = new URL(apiBaseUrl);
+  if (clientId || tenantId || apiScope || !["localhost", "127.0.0.1", "[::1]"].includes(base.hostname)) {
+    return getAccessToken();
+  }
+  const response = await fetch(`${base.href.replace(/\/+$/, "")}/api/auth/token`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username: "dev" })
+  });
+  if (!response.ok) throw new Error(`Local API authentication failed (${response.status}).`);
+  const data = await response.json();
+  if (typeof data.token !== "string" || !data.token) throw new Error("The local API returned an invalid authentication token.");
+  return data.token;
+}

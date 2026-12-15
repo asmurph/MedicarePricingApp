@@ -32,7 +32,9 @@ export function createCaseApi({ baseUrl, getToken, fetchImpl = fetch }) {
       const details = result && typeof result === "object"
         ? [result.title, result.detail, ...Object.entries(result.errors || {}).map(([field, messages]) => `${field}: ${Array.isArray(messages) ? messages.join(" ") : messages}`)].filter(Boolean).join(" ")
         : "";
-      throw new Error(`API request failed (${response.status}).${details ? ` ${details}` : ""}`);
+      const failure = new Error(`API request failed (${response.status}).${details ? ` ${details}` : ""}`);
+      failure.uncertain = method !== "GET" && response.status >= 500;
+      throw failure;
     }
     if (response.status === 204) return null;
     if (!result || typeof result !== "object") {
@@ -45,15 +47,16 @@ export function createCaseApi({ baseUrl, getToken, fetchImpl = fetch }) {
 
   return {
     get: (id) => request(`/api/cases/${encodeURIComponent(id)}`),
-    uploadAttachment: (file, ownerId) => {
+    getDraft: (id) => request(`/api/cases/${encodeURIComponent(id)}/draft`),
+    list: () => request("/api/cases"),
+    uploadAttachment: (file, caseId) => {
       const form = new FormData();
-      form.append("ownerId", ownerId);
       form.append("file", file);
-      return request("/api/attachments", "POST", form, true);
+      return request(`/api/cases/${encodeURIComponent(caseId)}/draft/attachments`, "POST", form, true);
     },
-    deleteAttachment: (id) => request(`/api/attachments/${encodeURIComponent(id)}`, "DELETE"),
+    deleteAttachment: (id, caseId) => request(`/api/cases/${encodeURIComponent(caseId)}/draft/attachments/${encodeURIComponent(id)}`, "DELETE"),
     saveDraft: (data, saved) => saved
-      ? request(`/api/cases/${encodeURIComponent(saved.id)}`, "PUT", { ...data, submit: false, rowVersion: saved.rowVersion })
+      ? request(`/api/cases/${encodeURIComponent(saved.id)}/draft`, "PUT", { ...data, submit: false, rowVersion: saved.rowVersion })
       : request("/api/cases/drafts", "POST", { ...data, submit: false, rowVersion: null }),
     submit: (data, saved) => saved
       ? request(`/api/cases/${encodeURIComponent(saved.id)}/submit`, "POST", { ...data, submit: true, rowVersion: saved.rowVersion })

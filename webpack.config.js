@@ -36,7 +36,7 @@ module.exports = {
         clientId: process.env.PRICING_CLIENT_ID || "",
         tenantId: process.env.PRICING_TENANT_ID || "",
         apiScope: process.env.PRICING_API_SCOPE || "",
-        apiBaseUrl: process.env.PRICING_API_BASE_URL || "http://localhost:5000"
+        apiBaseUrl: process.env.PRICING_API_BASE_URL || "https://localhost:7205"
       })
     }),
     new HtmlWebpackPlugin({
