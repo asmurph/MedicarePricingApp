@@ -1,6 +1,36 @@
 import { button, caseRows, escapeHtml, heading, panel, select, table } from "../ui";
 import { state } from "../state";
 import { createCaseApi } from "../case-api.mjs";
+import { getCasePage } from "./work-queue-grid.mjs";
+
+const columns = [
+  ["Case ID", "id"], ["Service / code", "service"], ["Work type", "type"],
+  ["Stage", "stage"], ["Priority", "priority"], ["Due date", "due"]
+];
+let page = 1;
+let pageSize = 10;
+let sortKey = "";
+let sortDirection = "ascending";
+
+export function resetWorkQueuePage() {
+  page = 1;
+}
+
+export function setWorkQueuePageSize(value) {
+  if ([10, 25, 50].includes(Number(value))) pageSize = Number(value);
+  resetWorkQueuePage();
+}
+
+export function setWorkQueueSort(key) {
+  if (!columns.some(([, column]) => column === key)) return;
+  sortDirection = sortKey === key && sortDirection === "ascending" ? "descending" : "ascending";
+  sortKey = key;
+  resetWorkQueuePage();
+}
+
+export function moveWorkQueuePage(direction) {
+  page = Math.max(1, page + direction);
+}
 
 let cachedCases = null;
 let isLoadingCases = false;
@@ -85,8 +115,10 @@ export function workQueue() {
   }
   
   const stages = [...new Set(cachedCases.map((item) => item.stage).filter(Boolean))].sort();
-  const filtered = cachedCases.filter((item) => Object.values(item).join(" ").toLowerCase().includes(state.query.toLowerCase()) && (state.stage === "All stages" || item.stage === state.stage));
+  const result = getCasePage(cachedCases, { query: state.query, stage: state.stage, sortKey, sortDirection, page, pageSize });
+  page = result.page;
+  const headers = columns.map(([label, key]) => ({ label, key, direction: sortKey === key ? sortDirection : "" }));
   
   return `${heading("CASE MANAGEMENT", "Pricing work queue", "Find and manage pricing work across all stages.", button("+ Open new case", "new-case", "primary"))}
-    ${panel("All pricing cases", "Search and filter cases.", `<div class="filters"><label class="search"><span class="sr-only">Search cases</span><input id="case-search" type="search" placeholder="Search by case, code or service" value="${escapeHtml(state.query)}"></label>${select("Stage", ["All stages", ...stages], state.stage, 'id="stage-filter"')}</div><div class="result-count">${filtered.length} ${filtered.length === 1 ? "case" : "cases"} shown</div><div id="case-results">${table(["Case ID", "Service / code", "Work type", "Stage", "Priority", "Due date"], caseRows(filtered))}</div>`)}`;
+    ${panel("All pricing cases", "Search and filter cases.", `<div class="filters"><label class="search"><span class="sr-only">Search cases</span><input id="case-search" type="search" placeholder="Search by case, code or service" value="${escapeHtml(state.query)}"></label>${select("Stage", ["All stages", ...stages], state.stage, 'id="stage-filter"')}</div><div class="result-count" aria-live="polite">Showing ${result.start}–${result.end} of ${result.total} ${result.total === 1 ? "case" : "cases"}</div><div id="case-results">${table(headers, caseRows(result.rows))}</div><nav class="pagination" aria-label="Case pages"><label class="page-size">Rows per page <select id="case-page-size">${[10, 25, 50].map((size) => `<option value="${size}"${size === pageSize ? " selected" : ""}>${size}</option>`).join("")}</select></label><div class="page-controls"><button type="button" class="button secondary" data-case-page="-1"${result.page === 1 ? " disabled" : ""}>Previous</button><span id="case-page-status" tabindex="-1" aria-live="polite">Page ${result.page} of ${result.pageCount}</span><button type="button" class="button secondary" data-case-page="1"${result.page === result.pageCount ? " disabled" : ""}>Next</button></div></nav>`)}`;
 }

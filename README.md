@@ -40,6 +40,8 @@ attachment operation has an unknown outcome, reload the draft before retrying.
 The API project requires its intake-column migration before these endpoints can
 be used. Case submission is separate from draft saving.
 
+The work queue supports column sorting and client-side paging of loaded cases.
+
 Use `npm run build` to generate the production bundle in `dist`. Built-in
 `fetch` handles HTTP calls; Axios is not required.
 

@@ -13,7 +13,7 @@ export function heading(eyebrow, title, description, action = "") {
 }
 
 export function table(headers, rows, noResults = "No matching records.") {
-  return `<div class="table-wrap"><table><thead><tr>${headers.map((header) => `<th scope="col">${header}</th>`).join("")}</tr></thead><tbody>${rows.length ? rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${headers.length}" class="no-results">${noResults}</td></tr>`}</tbody></table></div>`;
+  return `<div class="table-wrap"><table><thead><tr>${headers.map((header) => typeof header === "string" ? `<th scope="col">${header}</th>` : `<th scope="col"${header.direction ? ` aria-sort="${header.direction}"` : ""}><button type="button" class="sort-header" data-case-sort="${header.key}">${escapeHtml(header.label)} <span aria-hidden="true">${header.direction === "ascending" ? "▲" : header.direction === "descending" ? "▼" : "↕"}</span></button></th>`).join("")}</tr></thead><tbody>${rows.length ? rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("") : `<tr><td colspan="${headers.length}" class="no-results">${noResults}</td></tr>`}</tbody></table></div>`;
 }
 
 export function caseRows(items) {
