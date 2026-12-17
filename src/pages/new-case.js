@@ -2,6 +2,7 @@ import { heading, panel } from "../ui";
 import { getCaseAccessToken } from "../auth";
 import { createCaseApi } from "../case-api.mjs";
 import { invalidateWorkQueue } from "./work-queue";
+import { validateCase } from "./new-case-validation.mjs";
 
 const createDraft = (id = null) => ({ id, saved: null, values: {}, existing: {}, attachments: [], uploadKey: `draft-${crypto.randomUUID()}`, status: "", error: "", busy: false, loaded: !id, submitted: false });
 let draft = createDraft();
@@ -15,8 +16,9 @@ const unavailable = (label, type = "text", placeholder = "Not supported by the c
 const managed = (label) => unavailable(label, "text", "Managed by the backend");
 
 export function newCase() {
-  const actions = `<div class="form-actions"><button type="button" class="button secondary" id="cancel-case">Cancel</button><button type="button" class="button secondary" id="save-draft">Save draft</button><button type="submit" class="button primary" form="new-case-form" id="submit-case">Create pricing case</button></div>`;
-  return `<div class="page-heading new-case-heading"><div><a class="back-link" href="#work-queue"><span aria-hidden="true">←</span> Back to work queue</a><div class="eyebrow">NEW RECORD · INITIAL INTAKE</div><h1>Open a pricing case</h1></div>${actions}</div>
+  const editing = new URLSearchParams(location.hash.split("?")[1] || "").has("id");
+  const actions = (suffix = "") => `<div class="form-actions"><button type="button" class="button secondary" id="cancel-case${suffix}" data-case-action="cancel">Cancel</button><button type="button" class="button secondary" id="save-draft${suffix}" data-case-action="save">Save draft</button><button type="submit" class="button primary" form="new-case-form" id="submit-case${suffix}" data-case-action="submit">${editing ? "Create case" : "Create pricing case"}</button></div>`;
+  return `<div class="page-heading new-case-heading"><div><a class="back-link" href="#work-queue"><span aria-hidden="true">←</span> Back to work queue</a><div class="eyebrow">${editing ? "DRAFT · INITIAL INTAKE" : "NEW RECORD · INITIAL INTAKE"}</div><h1>${editing ? "Edit draft case" : "Open a pricing case"}</h1></div>${actions()}</div>
     <div id="case-message" class="case-message" role="status" aria-live="polite" hidden></div>
     <form id="new-case-form" novalidate>
       <div class="content-grid"><div class="stack">
@@ -41,7 +43,7 @@ export function newCase() {
           ${text("effectiveDate", "Effective date *", null, "date")}
           ${choice("jurisdiction", "Jurisdiction *", options(["JH", "JL", "JN", "ALL"]))}
           ${text("dueDate", "Due date", null, "date")}
-          ${choice("assigneeTeam", "Assigned staff or team", [["", "Unassigned"], ["Medicare Pricing", "Medicare Pricing"], ["Technology Assessment", "Technology Assessment"], ["Pricing Calculations", "Pricing Calculations"]])}
+          ${choice("assigneeTeam", "Assigned staff", [["", "Unassigned"], ["Medicare Pricing", "Medicare Pricing"], ["Technology Assessment", "Technology Assessment"], ["Pricing Calculations", "Pricing Calculations"]])}
           ${choice("initialStatus", "Initial status *", [["", "Unassigned"], ["Intake", "Intake"], ["Review", "Review"], ["Assigned", "Assigned"]])}
           ${choice("urgent", "Urgent or time-sensitive", [["", "No"], ["yes", "Yes"]])}
         </div>`)}
@@ -55,6 +57,7 @@ export function newCase() {
         ].map(([num,name,status,dependency]) => `<div class="work-row"><span>${num}</span><strong>${name}</strong><span class="applicable ${status === "Required" ? "required" : ""}">${status}</span><select name="workTeam${num}" aria-label="${name} team"><option value="">Select team...</option><option>Medicare Pricing</option><option>Technology Assessment</option><option>Pricing Calculations</option></select><input name="workDue${num}" type="date" aria-label="${name} due date"><span class="dependency">${dependency}</span></div>`).join("")}</div>
         <label class="check-field"><input type="checkbox" name="notifyTeams" checked><span>Notify assigned teams on creation</span></label><label class="check-field"><input type="checkbox" name="lockRouting" checked><span>Lock routing after intake validation</span></label>`)}
         ${panel("5 Initial context and supporting information", "Optional at intake", `<label class="field wide"><span>Issue summary</span><textarea name="issueSummary" rows="4" maxlength="4000"></textarea></label><div class="fields supporting-fields">${text("comparatorCodes", "Known comparator codes", 500)}${text("specialInstructions", "Special instructions", 2000)}</div><div class="attachment-section"><div class="drop-zone" id="drop-zone"><span>Drag and drop documents or images here, or</span> <label for="case-files" class="browse-link">browse</label><input type="file" id="case-files" multiple></div><ul id="attachment-list" class="attachment-list" aria-label="Selected attachments"></ul></div>`)}
+        <div><div id="case-message-bottom" class="case-message" aria-hidden="true" hidden></div>${actions("-bottom")}</div>
       </div><aside class="stack">
         ${panel("Intake readiness", `<strong id="intake-progress-label">0/8</strong>`, `<div class="intake-progress-track" role="progressbar" aria-label="Intake readiness" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"><span id="intake-progress-bar"></span></div><ul class="intake-checklist">
           <li data-checklist-group="classification"><span class="intake-check"></span><span>Request classified</span></li><li data-checklist-group="title"><span class="intake-check"></span><span>Case title entered</span></li><li data-checklist-group="code"><span class="intake-check"></span><span>Code identified</span></li><li data-checklist-group="effective"><span class="intake-check"></span><span>Effective date set</span></li><li data-checklist-group="jurisdiction"><span class="intake-check"></span><span>Jurisdiction selected</span></li><li data-checklist-group="routing"><span class="intake-check"></span><span>Routing questions answered</span></li><li data-checklist-group="teams"><span class="intake-check"></span><span>Teams assigned</span></li><li data-checklist-group="context"><span class="intake-check"></span><span>Initial context (optional)</span></li>
@@ -139,33 +142,26 @@ function makePayload(values, existing, attachments) {
   };
 }
 
-function validation(values, final) {
-  const required = [["title", "Case title"]];
-  if (final) {
-    required.push(["requestType", "Request type"], ["workType", "Work type"], ["requestSource", "Request source"],
-      ["effectiveDate", "Effective date"], ["jurisdiction", "Jurisdiction"]);
-    if (values.codeMode === "assigned") required.push(["code", "CPT / HCPCS code"]);
-  }
-  const errors = required.filter(([name]) => !values[name]?.trim()).map(([, label]) => `${label} is required`);
-  if (values.codeMode === "assigned" && values.code?.trim() && !/^[a-z0-9]{5}$/i.test(values.code.trim())) errors.push("CPT / HCPCS code must contain 5 letters or digits");
-  if (values.dueDate && values.dateReceived && values.dueDate < values.dateReceived) errors.push("Due date cannot be before date received");
-  return errors;
-}
-
 function updateView(container) {
-  const message = container.querySelector("#case-message");
-  message.hidden = !draft.status && !draft.error;
-  message.classList.toggle("error", Boolean(draft.error));
-  message.setAttribute("role", draft.error ? "alert" : "status");
-  message.textContent = draft.error || draft.status;
+  for (const message of container.querySelectorAll("#case-message, #case-message-bottom")) {
+    message.hidden = !draft.status && !draft.error;
+    message.classList.toggle("error", Boolean(draft.error));
+    if (message.id === "case-message") message.setAttribute("role", draft.error ? "alert" : "status");
+    message.textContent = draft.error || draft.status;
+  }
   const form = container.querySelector("#new-case-form");
   updateIntakeReadiness(container, capture(form));
   const disabled = draft.busy || !draft.loaded || draft.submitted;
   renderAttachments(container, disabled);
-  for (const input of form.elements) input.disabled = disabled || input.hasAttribute("data-unavailable") || (input.name === "code" && form.elements.codeMode.value === "pending");
-  container.querySelector("#save-draft").disabled = disabled;
-  container.querySelector("#submit-case").disabled = disabled;
-  container.querySelector("#save-draft").textContent = draft.saved ? "Update draft" : "Save draft";
+  for (const input of form.elements) {
+    if (input.dataset.caseAction === "cancel") continue;
+    input.disabled = disabled || input.hasAttribute("data-unavailable") || (input.name === "code" && form.elements.codeMode.value === "pending");
+  }
+  container.querySelectorAll('[data-case-action="save"]').forEach((button) => {
+    button.disabled = disabled;
+    button.textContent = draft.saved ? "Update draft" : "Save draft";
+  });
+  container.querySelectorAll('[data-case-action="submit"]').forEach((button) => { button.disabled = disabled; });
   container.querySelector("#audit-case-id").textContent = draft.saved
     ? draft.saved.caseNumber || draft.saved.id
     : "Generated on creation";
@@ -247,7 +243,7 @@ async function save(container, final) {
   const current = draft;
   const form = container.querySelector("#new-case-form");
   current.values = capture(form);
-  const missing = validation(current.values, final);
+  const missing = validateCase(current.values);
   if (missing.length) {
     current.error = `${missing.join(". ")}.`;
     updateView(container);
@@ -322,7 +318,9 @@ export function mountNewCase(container) {
   const form = container.querySelector("#new-case-form");
   populate(form, draft.values);
   updateView(container);
-  container.querySelector("#cancel-case")?.addEventListener("click", () => { location.hash = "work-queue"; });
+  container.querySelectorAll('[data-case-action="cancel"]').forEach((button) => {
+    button.addEventListener("click", () => { location.hash = "work-queue"; });
+  });
   container.querySelectorAll('input[name="codeMode"]').forEach((radio) => {
     radio.addEventListener("change", () => {
       container.querySelectorAll(".code-choice").forEach((choice) => choice.classList.toggle("selected", choice.querySelector("input").checked));
@@ -371,6 +369,8 @@ export function mountNewCase(container) {
     if (draft === current && container.querySelector("#new-case-form")) updateView(container);
   });
   form.addEventListener("submit", (event) => { event.preventDefault(); if (!draft.busy && draft.loaded && !draft.submitted) save(container, true); });
-  container.querySelector("#save-draft").addEventListener("click", () => save(container, false));
+  container.querySelectorAll('[data-case-action="save"]').forEach((button) => {
+    button.addEventListener("click", () => save(container, false));
+  });
   if (id && !draft.loaded && !draft.busy) loadDraft(container, id);
 }
