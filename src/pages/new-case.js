@@ -52,9 +52,9 @@ export function newCase() {
           ${choice("novelTechnology", "New or novel technology?", [["no", "No"], ["yes", "Yes"]])}
           ${choice("methodologyChanges", "Methodology substantially changes?", [["no", "No"], ["yes", "Yes"]])}
         </div>${area("routingRationale", "Routing rationale", 2000)}<div class="routing-assessments"><span>Technology assessment: <strong>Not required</strong></span><span>CMD review: <strong>Not required</strong></span></div>
-        <div class="work-portions"><div class="work-portions-head"><span>#</span><span>WORK PORTION</span><span>APPLICABILITY</span><span>ASSIGNED TEAM</span><span>DUE</span><span>DEPENDENCY</span></div>${[
+        <div class="work-portions"><div class="work-portions-head"><span>#</span><span>WORK PORTION</span><span>APPLICABILITY</span><span>ASSIGNED TEAM</span><span>ASSIGNED STAFF</span><span>DUE</span><span>DEPENDENCY</span></div>${[
           ["1","Intake validation","Required","—"],["2","Code evaluation","Required","Intake validation"],["3","Technology assessment","Not required","Code evaluation"],["4","Pricing methodology and calculation","Required","Technology assessment"],["5","Methodology approval","Not required","Pricing methodology and calculation"],["6","CMD review","Not required","Methodology approval"],["7","Independent quality review","Required","CMD review"],["8","Systems implementation","Required","Independent quality review"]
-        ].map(([num,name,status,dependency]) => `<div class="work-row"><span>${num}</span><strong>${name}</strong><span class="applicable ${status === "Required" ? "required" : ""}">${status}</span><select name="workTeam${num}" aria-label="${name} team"><option value="">Select team...</option><option>Medicare Pricing</option><option>Technology Assessment</option><option>Pricing Calculations</option></select><input name="workDue${num}" type="date" aria-label="${name} due date"><span class="dependency">${dependency}</span></div>`).join("")}</div>
+        ].map(([num,name,status,dependency]) => `<div class="work-row"><span>${num}</span><strong>${name}</strong><span class="applicable ${status === "Required" ? "required" : ""}">${status}</span><select name="workTeam${num}" aria-label="${name} team"><option value="">Select team...</option><option>Medicare Pricing</option><option>Technology Assessment</option><option>Pricing Calculations</option></select><input name="workStaff${num}" type="text" placeholder="Enter staff" aria-label="${name} assigned staff"><input name="workDue${num}" type="date" aria-label="${name} due date"><span class="dependency">${dependency}</span></div>`).join("")}</div>
         <label class="check-field"><input type="checkbox" name="notifyTeams" checked><span>Notify assigned teams on creation</span></label><label class="check-field"><input type="checkbox" name="lockRouting" checked><span>Lock routing after intake validation</span></label>`)}
         ${panel("5 Initial context and supporting information", "Optional at intake", `<label class="field wide"><span>Issue summary</span><textarea name="issueSummary" rows="4" maxlength="4000"></textarea></label><div class="fields supporting-fields">${text("comparatorCodes", "Known comparator codes", 500)}${text("specialInstructions", "Special instructions", 2000)}</div><div class="attachment-section"><div class="drop-zone" id="drop-zone"><span>Drag and drop documents or images here, or</span> <label for="case-files" class="browse-link">browse</label><input type="file" id="case-files" multiple></div><ul id="attachment-list" class="attachment-list" aria-label="Selected attachments"></ul></div>`)}
         <div><div id="case-message-bottom" class="case-message" aria-hidden="true" hidden></div>${actions("-bottom")}</div>
@@ -65,7 +65,15 @@ export function newCase() {
         ${panel("System-created audit fields", "", `<div class="audit-fields"><div class="detail-line"><span>Case ID</span><strong id="audit-case-id">Generated on creation</strong></div><div class="detail-line"><span>Created by</span><strong>Current user</strong></div><div class="detail-line"><span>Created date</span><strong>Today</strong></div><div class="detail-line"><span>Initial status</span><strong id="audit-initial-status">Unassigned</strong></div><div class="detail-line"><span>Revision</span><strong>1</strong></div></div>`)}
         ${panel("What happens next", "", `<ol class="next-steps"><li>Case ID is generated</li><li>Routing plan creates work portions</li><li>Assigned teams are notified</li></ol>`)}
       </aside></div>
-    </form>`;
+          </form>
+      <dialog id="matching-dates-dialog" class="case-date-dialog" aria-labelledby="matching-dates-title" aria-describedby="matching-dates-description">
+        <h2 id="matching-dates-title">Confirm matching dates</h2>
+        <p id="matching-dates-description">The Effective Date and Due Date are the same. Are you sure you want to continue?</p>
+        <div class="form-actions case-date-dialog-actions">
+          <button type="button" class="button secondary" data-date-confirm="cancel">No, review dates</button>
+          <button type="button" class="button primary" data-date-confirm="continue">Yes, continue</button>
+        </div>
+      </dialog>`;
 }
 
 function api() {
@@ -239,7 +247,27 @@ async function loadDraft(container, id) {
   }
 }
 
-async function save(container, final) {
+  function confirmMatchingDates(container) {
+    const dialog = container.querySelector("#matching-dates-dialog");
+    return new Promise((resolve) => {
+      let answered = false;
+      const finish = (confirmed) => {
+        if (answered) return;
+        answered = true;
+        dialog.removeEventListener("close", onClose);
+        dialog.querySelectorAll("[data-date-confirm]").forEach(button => button.removeEventListener("click", onClick));
+        if (dialog.open) dialog.close();
+        resolve(confirmed);
+      };
+      const onClick = (event) => finish(event.currentTarget.dataset.dateConfirm === "continue");
+      const onClose = () => finish(false);
+      dialog.querySelectorAll("[data-date-confirm]").forEach(button => button.addEventListener("click", onClick));
+      dialog.addEventListener("close", onClose);
+      dialog.showModal();
+      dialog.querySelector('[data-date-confirm="cancel"]').focus();
+    });
+  }
+  async function save(container, final) {
   const current = draft;
   const form = container.querySelector("#new-case-form");
   current.values = capture(form);
@@ -249,6 +277,13 @@ async function save(container, final) {
     updateView(container);
     return;
   }
+    if (current.values.effectiveDate && current.values.dueDate && current.values.effectiveDate === current.values.dueDate) {
+      const confirmed = await confirmMatchingDates(container);
+      if (!confirmed || draft !== current || current.busy || !current.loaded || current.submitted) return;
+      // Capture again in case another UI event changed the form while the dialog was open.
+      current.values = capture(form);
+      if (current.values.effectiveDate !== current.values.dueDate) return;
+    }
   current.busy = true;
   current.error = "";
   current.status = "";
